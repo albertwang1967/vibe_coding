@@ -4,7 +4,8 @@
 <body><main><h1>活動音控</h1>
 <button id="welcome">迎賓音樂</button>
 <button id="clap">掌聲</button>
-<button id="stop">停止播放</button>
+<button id="fade" hidden>淡出停止</button>
+<button id="stop" hidden>停止播放</button>
 <p id="state" aria-live="polite">待命中</p>
 <audio id="player" preload="auto"></audio>
 <small>原創迎賓配樂與掌聲取樣音效。切換音效會停止上一段。</small>
@@ -12,27 +13,86 @@
 const player = document.getElementById("player");
 const state = document.getElementById("state");
 let request = 0;
+let fadeTimer = null;
+let fadeOriginalVolume = player.volume;
+let isFading = false;
+const fadeButton = document.getElementById("fade");
+const stopButton = document.getElementById("stop");
+
+function setPlaybackControlsVisible(visible) {
+  fadeButton.hidden = !visible;
+  stopButton.hidden = !visible;
+}
+
+function clearFade() {
+  if (fadeTimer !== null) {
+    clearInterval(fadeTimer);
+    fadeTimer = null;
+  }
+  isFading = false;
+  player.volume = fadeOriginalVolume;
+}
+
+function fadeOut() {
+  if (isFading) return;
+  if (player.paused) {
+    state.textContent = "尚未播放";
+    return;
+  }
+
+  isFading = true;
+  fadeOriginalVolume = player.volume;
+  const startVolume = player.volume;
+  const startedAt = Date.now();
+  state.textContent = "淡出中";
+
+  fadeTimer = setInterval(() => {
+    const elapsed = Date.now() - startedAt;
+    const remaining = Math.max(0, 1 - elapsed / 2000);
+    player.volume = startVolume * remaining;
+
+    if (elapsed >= 2000) {
+      clearFade();
+      player.pause();
+      player.currentTime = 0;
+      setPlaybackControlsVisible(false);
+      state.textContent = "已停止";
+    }
+  }, 50);
+}
 
 async function playSound(file, label, loop) {
   const current = ++request;
+  clearFade();
+  setPlaybackControlsVisible(false);
   player.pause();
   player.loop = loop;
   player.src = file;
   state.textContent = "載入" + label;
   try {
     await player.play();
-    if (current === request) state.textContent = "播放" + label;
+    if (current === request) {
+      state.textContent = "播放" + label;
+      setPlaybackControlsVisible(true);
+    }
   } catch (error) {
     if (current === request) state.textContent = "無法播放，請確認已完整解壓縮。";
   }
 }
 document.getElementById("welcome").onclick = () => playSound("welcome.wav", "迎賓音樂", true);
 document.getElementById("clap").onclick = () => playSound("applause.wav", "掌聲", false);
+document.getElementById("fade").onclick = fadeOut;
 document.getElementById("stop").onclick = () => {
   request++;
+  clearFade();
   player.pause();
   player.currentTime = 0;
+  setPlaybackControlsVisible(false);
   state.textContent = "已停止";
 };
-player.onended = () => { state.textContent = "待命中"; };
+player.onended = () => {
+  clearFade();
+  setPlaybackControlsVisible(false);
+  state.textContent = "待命中";
+};
 </script></body></html>
