@@ -4,85 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>午餐訂購清單</title>
-  <style>
-    body {
-      font: 1.2rem/1.6 system-ui, sans-serif;
-      color: #182d39;
-      background: #f4f1e8;
-    }
-    main {
-      max-width: 42rem;
-      margin: 7vh auto;
-      background: white;
-      padding: 2rem;
-      border-top: 7px solid #097363;
-    }
-    .field {
-      display: inline-block;
-      margin: 0.8rem 0;
-    }
-    .controls {
-      display: flex;
-      align-items: center;
-      gap: 1.2rem;
-    }
-    button,
-    input {
-      font: inherit;
-    }
-    input {
-      margin-left: 0.5rem;
-      padding: 0.4rem 0.7rem;
-    }
-    button {
-      cursor: pointer;
-    }
-    #list {
-      display: flex;
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.8rem;
-      min-height: 2.4rem;
-    }
-    #list button {
-      min-width: 12rem;
-      padding: 0.7rem 1rem;
-    }
-    small {
-      display: block;
-      margin-top: 1.5rem;
-    }
-  </style>
+  <link rel="stylesheet" href="../assets/bootstrap.min.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>午餐訂購清單</h1>
-
-    <div class="controls">
-      <label class="field">
-        預算上限（元）
-        <input id="budget" type="number" min="0" value="150">
-      </label>
-
-      <label class="field">
-        <input id="avoid" type="checkbox" checked>
-        不吃牛
-      </label>
-
-      <label class="field">
-        <input id="vegetarian" type="checkbox">
-        素食
-      </label>
+  <main class="lunch-card">
+    <h1 class="mb-3">午餐訂購清單</h1>
+    <div class="controls row g-3 align-items-center mb-4">
+      <div class="col-12 col-md-6">
+        <label class="field d-flex align-items-center gap-2" for="budget">
+          <span>預算上限（元）</span>
+          <input class="form-control" id="budget" type="number" min="0" value="150">
+        </label>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="check-options d-flex flex-wrap gap-3">
+          <label class="field d-inline-flex align-items-center gap-2" for="avoid">
+            <input id="avoid" type="checkbox" checked>
+            不吃牛
+          </label>
+          <label class="field d-inline-flex align-items-center gap-2" for="vegetarian">
+            <input id="vegetarian" type="checkbox">
+            素食
+          </label>
+        </div>
+      </div>
     </div>
 
-    <h2>可選餐點</h2>
-    <div id="list"></div>
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+      <h2 class="h4 mb-0">可選餐點</h2>
+      <p id="matchCount" class="match-count mb-0">符合 0 筆</p>
+    </div>
+    <p id="count" class="visually-hidden" aria-live="polite">符合 0 筆</p>
+    <div id="list" class="row g-3"></div>
 
-    <h2>我的午餐（模擬選擇）</h2>
-    <p id="result" aria-live="polite">尚未選餐</p>
+    <h2 class="h4 mt-4 mb-2">我的午餐（模擬選擇）</h2>
+    <p id="result" class="result-box" aria-live="polite">尚未選餐</p>
 
-    <small>課堂虛構菜單，含牛欄位假設包含湯底及調味。實際訂餐請向店家確認成分。</small>
+    <small class="d-block mt-3">課堂虛構菜單，含牛欄位假設包含湯底及調味。實際訂餐請向店家確認成分。</small>
   </main>
 
   <script>
@@ -108,20 +67,68 @@
       const list = get("list");
       list.replaceChildren();
       const options = eligible();
+      const matchText = "符合 " + options.length + " 筆";
+      get("matchCount").textContent = matchText;
+      get("count").textContent = matchText;
       get("result").textContent = "尚未選餐";
 
       if (!options.length) {
-        list.textContent = "沒有符合條件的餐點，請調整條件或詢問店家。";
+        const emptyColumn = document.createElement("div");
+        emptyColumn.className = "col-12";
+        const empty = document.createElement("p");
+        empty.className = "empty-result";
+        empty.textContent = "沒有符合條件的餐點，請調整條件或詢問店家。";
+        emptyColumn.append(empty);
+        list.append(emptyColumn);
+        return;
       }
 
       for (const dish of options) {
+        const column = document.createElement("div");
+        column.className = "col-12 col-md-6";
+
         const choice = document.createElement("button");
         choice.type = "button";
-        choice.textContent = dish.name + " " + dish.price + " 元";
+        choice.className = "card btn w-100 lunch-choice";
+        choice.setAttribute("aria-pressed", "false");
+
+        const content = document.createElement("span");
+        content.className = "choice-content";
+
+        const name = document.createElement("span");
+        name.className = "choice-name";
+        name.textContent = dish.name;
+
+        const price = document.createElement("span");
+        price.className = "choice-price";
+        price.textContent = dish.price + " 元";
+
+        const check = document.createElement("span");
+        check.className = "choice-check";
+        check.setAttribute("aria-hidden", "true");
+        check.textContent = "✓";
+
+        content.append(name, price);
+        choice.append(content, check);
+
+        if (dish.vegetarian) {
+          const badge = document.createElement("span");
+          badge.className = "badge vegetarian-badge";
+          badge.textContent = "素食";
+          name.append(document.createTextNode(" "), badge);
+        }
+
         choice.onclick = () => {
-          get("result").textContent = "已選：" + choice.textContent;
+          for (const button of list.querySelectorAll(".lunch-choice")) {
+            button.setAttribute("aria-pressed", "false");
+            button.classList.remove("is-selected");
+          }
+          choice.setAttribute("aria-pressed", "true");
+          choice.classList.add("is-selected");
+          get("result").textContent = "已選：" + dish.name + " " + dish.price + " 元";
         };
-        list.append(choice);
+        column.append(choice);
+        list.append(column);
       }
     }
 
