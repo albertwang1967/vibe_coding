@@ -4,49 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>故事配音</title>
-  <style>
-    body {
-      font: 1.2rem/1.6 system-ui, sans-serif;
-      color: #182d39;
-      background: #f4f1e8;
-    }
-    main {
-      max-width: 42rem;
-      margin: 7vh auto;
-      background: white;
-      padding: 2rem;
-      border-top: 7px solid #097363;
-    }
-    button,
-    input {
-      font: inherit;
-      margin: 0.3rem;
-      padding: 0.4rem 0.7rem;
-    }
-    button {
-      cursor: pointer;
-    }
-    small {
-      display: block;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
+  <main class="story-card">
     <h1>故事配音</h1>
-    <p>末班車進站了。</p>
+    <p class="story-text">末班車進站了。</p>
 
-    <button id="a">試聽 A</button>
-    <button id="b">試聽 B</button>
-    <button id="stop">停止試聽</button>
+    <div class="trial-buttons" aria-label="試聽選項">
+      <button id="a" class="primary-button" type="button">試聽 A</button>
+      <button id="b" class="primary-button" type="button">試聽 B</button>
+    </div>
+    <div class="secondary-buttons">
+      <button id="stop" class="outline-button" type="button">停止試聽</button>
+      <button id="mute" class="outline-button" type="button">靜音</button>
+    </div>
 
-    <p>
-      音量
+    <div class="volume-row">
+      <label for="volume">音量</label>
       <input id="volume" type="range" min="0" max="100" value="50">
-      <span id="volumeValue">50%</span>
-    </p>
+      <span id="volumeValue" class="volume-value">50%</span>
+    </div>
 
-    <p id="status" role="status">請選擇試聽 A 或 B。</p>
+    <div class="playback-status">
+      <p id="status" role="status">請選擇試聽 A 或 B。</p>
+      <span id="muteState" class="mute-state" aria-label="靜音狀態">未靜音</span>
+    </div>
     <audio id="player" preload="auto"></audio>
 
     <small>同一故事的兩段原創配樂，請比較氣氛。</small>
@@ -57,9 +40,19 @@
     const status = document.getElementById("status");
     const volume = document.getElementById("volume");
     const volumeValue = document.getElementById("volumeValue");
+    const muteButton = document.getElementById("mute");
+    const muteState = document.getElementById("muteState");
     let request = 0;
 
     player.volume = 0.5;
+    player.muted = false;
+    muteState.textContent = "未靜音";
+
+    muteButton.onclick = () => {
+      player.muted = !player.muted;
+      muteButton.textContent = player.muted ? "解除靜音" : "靜音";
+      muteState.textContent = player.muted ? "已靜音" : "未靜音";
+    };
 
     volume.oninput = () => {
       player.volume = volume.valueAsNumber / 100;
